@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FactShield AI — Trust & Security Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════
+   ROOT & RESET
+══════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #04070f;
+  --surface:   #080e1a;
+  --card:      rgba(10,18,35,0.88);
+  --border:    rgba(0,200,255,0.13);
+  --cyan:      #00c8ff;
+  --cyan-glow: rgba(0,200,255,0.18);
+  --cyan-dim:  rgba(0,200,255,0.08);
+  --green:     #00e5a0;
+  --red:       #ff3d6b;
+  --amber:     #ffb547;
+  --text:      #b8d4e8;
+  --muted:     #3d5a72;
+  --white:     #e8f4ff;
+  --radius:    12px;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Exo 2', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+
+/* ── BACKGROUND ── */
+.bg-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,200,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 90% 80%,  rgba(0,229,160,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 10% 60%,  rgba(255,61,107,0.03) 0%, transparent 50%);
+}
+.grid-overlay {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ══════════════════════════════════════════════════
+   LOGIN / REGISTER OVERLAY
+══════════════════════════════════════════════════ */
+#auth-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(4,7,15,0.97);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(8px);
+}
+#auth-overlay.hidden { display: none; }
+
+.auth-box {
+  width: 100%; max-width: 440px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 0 80px rgba(0,200,255,0.12), 0 20px 60px rgba(0,0,0,0.6);
+  overflow: hidden;
+  animation: authIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes authIn {
+  from { opacity:0; transform: translateY(30px) scale(0.96); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+
+.auth-header {
+  padding: 2.2rem 2.4rem 1.6rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,200,255,0.04);
+  text-align: center;
+}
+.auth-logo {
+  display: flex; align-items: center; justify-content: center; gap: 0.7rem;
+  font-family: 'Orbitron', monospace; font-weight: 700; font-size: 1.4rem;
+  color: var(--white); margin-bottom: 0.4rem;
+}
+.auth-logo-hex {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--cyan), #0060ff);
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display: grid; place-items: center;
+  font-size: 0.8rem; font-weight: 900; color: white;
+  font-family: 'Orbitron', monospace;
+  box-shadow: 0 0 20px rgba(0,200,255,0.4);
+}
+.auth-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Tab switcher */
+.auth-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+}
+.auth-tab {
+  flex: 1; padding: 1rem;
+  font-family: 'Orbitron', monospace; font-size: 0.72rem;
+  font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); background: transparent; border: none;
+  cursor: pointer; transition: all 0.2s; border-bottom: 2px solid transparent;
+}
+.auth-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); background: var(--cyan-dim); }
+
+.auth-body { padding: 2rem 2.4rem; }
+.auth-panel { display: none; }
+.auth-panel.active { display: block; }
+
+/* Form fields */
+.auth-field { margin-bottom: 1.2rem; }
+.auth-field label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.45rem;
+}
+.auth-field .input-wrap {
+  position: relative;
+}
+.auth-field .input-icon {
+  position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%);
+  font-size: 0.9rem; pointer-events: none; opacity: 0.5;
+}
+.auth-field input {
+  width: 100%;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  padding: 0.75rem 1rem 0.75rem 2.4rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.auth-field input:focus {
+  border-color: rgba(0,200,255,0.45);
+  box-shadow: 0 0 0 3px rgba(0,200,255,0.08);
+}
+.auth-field input::placeholder { color: var(--muted); }
+
+.auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.auth-btn {
+  width: 100%;
+  font-family: 'Orbitron', monospace; font-size: 0.82rem;
+  font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  background: linear-gradient(135deg, #00aaff, #0060ff);
+  color: white; border: none; border-radius: 8px;
+  padding: 0.9rem; cursor: pointer; margin-top: 0.5rem;
+  box-shadow: 0 4px 20px rgba(0,150,255,0.3);
+  transition: all 0.25s; position: relative; overflow: hidden;
+}
+.auth-btn::after {
+  content:''; position:absolute; inset:0; background:white; opacity:0; transition:opacity 0.2s;
+}
+.auth-btn:hover::after { opacity: 0.1; }
+.auth-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,150,255,0.4); }
+
+.auth-divider {
+  display: flex; align-items: center; gap: 1rem; margin: 1.2rem 0;
+}
+.auth-divider::before, .auth-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.auth-divider span {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+}
+
+.auth-error {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  color: var(--red); background: rgba(255,61,107,0.08);
+  border: 1px solid rgba(255,61,107,0.2); border-radius: 6px;
+  padding: 0.6rem 0.9rem; margin-bottom: 1rem;
+  display: none;
+}
+.auth-error.show { display: block; }
+
+.auth-success {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  color: var(--green); background: rgba(0,229,160,0.08);
+  border: 1px solid rgba(0,229,160,0.2); border-radius: 6px;
+  padding: 0.6rem 0.9rem; margin-bottom: 1rem;
+  display: none;
+}
+.auth-success.show { display: block; }
+
+/* ══════════════════════════════════════════════════
+   NAVBAR
+══════════════════════════════════════════════════ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2.5rem; height: 64px;
+  background: rgba(4,7,15,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 0.7rem;
+  font-family: 'Orbitron', monospace; font-weight: 700; font-size: 1.2rem;
+  color: var(--white); text-decoration: none; letter-spacing: 0.05em;
+}
+.logo-hex {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--cyan), #0060ff);
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display: grid; place-items: center;
+  font-size: 0.75rem; font-weight: 900; color: white;
+  font-family: 'Orbitron', monospace;
+  box-shadow: 0 0 20px rgba(0,200,255,0.4);
+}
+.nav-links { display: flex; gap: 0.5rem; list-style: none; }
+.nav-links a {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  border: 1px solid transparent; border-radius: 6px;
+  transition: all 0.25s;
+}
+.nav-links a:hover, .nav-links a.active {
+  color: var(--cyan); border-color: var(--border); background: var(--cyan-dim);
+}
+
+/* User pill */
+.nav-user {
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.user-pill {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
+  letter-spacing: 0.06em; color: var(--text);
+  background: rgba(0,200,255,0.07); border: 1px solid var(--border);
+  padding: 0.35rem 0.9rem; border-radius: 20px;
+}
+.user-avatar {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), #0060ff);
+  display: grid; place-items: center;
+  font-size: 0.6rem; font-weight: 700; color: white;
+  font-family: 'Orbitron', monospace; flex-shrink: 0;
+}
+.logout-btn {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.35rem 0.8rem; cursor: pointer; transition: all 0.2s;
+}
+.logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* ══════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════ */
+.hero {
+  position: relative; z-index: 1;
+  padding: 120px 2.5rem 60px; text-align: center;
+}
+.hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 1.2rem;
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+}
+.hero-eyebrow::before, .hero-eyebrow::after {
+  content: ''; flex: 1; max-width: 80px; height: 1px;
+  background: linear-gradient(to right, transparent, var(--cyan));
+}
+.hero-eyebrow::after { background: linear-gradient(to left, transparent, var(--cyan)); }
+.hero h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 900; letter-spacing: 0.04em; line-height: 1.1;
+  color: var(--white); margin-bottom: 1rem;
+}
+.hero h1 span { color: var(--cyan); }
+.hero p {
+  font-size: 1rem; line-height: 1.9; color: var(--muted);
+  max-width: 680px; margin: 0 auto 2rem;
+}
+.hero-chips {
+  display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+.chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.35rem 0.9rem; border-radius: 20px; border: 1px solid;
+}
+.chip-cyan  { border-color: rgba(0,200,255,0.3); color: var(--cyan); background: var(--cyan-dim); }
+.chip-green { border-color: rgba(0,229,160,0.3); color: var(--green); background: rgba(0,229,160,0.07); }
+.chip-red   { border-color: rgba(255,61,107,0.3); color: var(--red); background: rgba(255,61,107,0.07); }
+
+/* ══════════════════════════════════════════════════
+   MISSION STRIP
+══════════════════════════════════════════════════ */
+.mission {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(3,1fr);
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.mission-card {
+  padding: 2.5rem 2rem; border-right: 1px solid var(--border);
+  position: relative; overflow: hidden; transition: background 0.3s;
+}
+.mission-card:last-child { border-right: none; }
+.mission-card:hover { background: rgba(0,200,255,0.04); }
+.mission-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity:0; transition:opacity 0.3s;
+}
+.mission-card:hover::before { opacity:1; }
+.mission-icon { font-size:1.8rem; margin-bottom:1rem; }
+.mission-title {
+  font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:700;
+  color:var(--white); letter-spacing:0.05em; margin-bottom:0.7rem;
+}
+.mission-text { font-size:0.82rem; line-height:1.8; color:var(--muted); }
+
+/* ══════════════════════════════════════════════════
+   SECTION
+══════════════════════════════════════════════════ */
+.section {
+  position: relative; z-index: 1;
+  padding: 6rem 2.5rem; max-width: 1100px; margin: 0 auto;
+}
+.section-header { margin-bottom: 2.5rem; }
+.section-label {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.62rem; letter-spacing:0.2em; text-transform:uppercase;
+  color:var(--cyan); margin-bottom:0.6rem;
+}
+.section-title {
+  font-family:'Orbitron',monospace; font-weight:700;
+  font-size:clamp(1.5rem,3vw,2.2rem); color:var(--white);
+  letter-spacing:0.04em; margin-bottom:0.8rem;
+}
+.section-desc { font-size:0.88rem; line-height:1.85; color:var(--muted); max-width:600px; }
+
+/* ══════════════════════════════════════════════════
+   GLASS CARD
+══════════════════════════════════════════════════ */
+.glass {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 4px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+  overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.glass:hover { border-color:rgba(0,200,255,0.25); box-shadow:0 8px 60px rgba(0,0,0,0.5),0 0 30px rgba(0,200,255,0.06); }
+.card-header {
+  display:flex; align-items:center; gap:1rem;
+  padding:1.4rem 1.8rem; border-bottom:1px solid var(--border);
+  background:rgba(0,200,255,0.04);
+}
+.card-icon {
+  width:44px; height:44px; border-radius:10px;
+  display:grid; place-items:center; font-size:1.3rem; flex-shrink:0;
+}
+.icon-cyan  { background:rgba(0,200,255,0.12); border:1px solid rgba(0,200,255,0.2); }
+.icon-green { background:rgba(0,229,160,0.12); border:1px solid rgba(0,229,160,0.2); }
+.icon-red   { background:rgba(255,61,107,0.12); border:1px solid rgba(255,61,107,0.2); }
+.card-title { font-family:'Orbitron',monospace; font-size:0.95rem; font-weight:700; color:var(--white); letter-spacing:0.04em; }
+.card-sub   { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-top:0.15rem; }
+.card-body  { padding:2rem 1.8rem; }
+
+/* ══════════════════════════════════════════════════
+   FORM ELEMENTS
+══════════════════════════════════════════════════ */
+label {
+  display:block; font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem; letter-spacing:0.12em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:0.5rem;
+}
+textarea, input[type="text"] {
+  width:100%; background:rgba(0,0,0,0.4); border:1px solid var(--border);
+  border-radius:8px; color:var(--text);
+  font-family:'JetBrains Mono',monospace; font-size:0.82rem; line-height:1.7;
+  padding:0.9rem 1.1rem; resize:vertical; transition:border-color 0.2s,box-shadow 0.2s; outline:none;
+}
+textarea:focus, input[type="text"]:focus {
+  border-color:rgba(0,200,255,0.4); box-shadow:0 0 0 3px rgba(0,200,255,0.08);
+}
+textarea::placeholder, input::placeholder { color:var(--muted); }
+
+/* ══════════════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════════════ */
+.btn {
+  display:inline-flex; align-items:center; gap:0.5rem;
+  font-family:'Orbitron',monospace; font-size:0.75rem;
+  font-weight:700; letter-spacing:0.1em; text-transform:uppercase;
+  border:none; border-radius:8px; cursor:pointer;
+  padding:0.75rem 1.8rem; transition:all 0.25s;
+  position:relative; overflow:hidden;
+}
+.btn::after { content:''; position:absolute; inset:0; background:white; opacity:0; transition:opacity 0.2s; }
+.btn:hover::after { opacity:0.08; }
+.btn:active { transform:scale(0.98); }
+.btn-cyan   { background:linear-gradient(135deg,#00aaff,#0060ff); color:white; box-shadow:0 4px 20px rgba(0,150,255,0.3); }
+.btn-green  { background:linear-gradient(135deg,#00e5a0,#00b870); color:#04070f; box-shadow:0 4px 20px rgba(0,229,160,0.3); }
+.btn-red    { background:linear-gradient(135deg,#ff3d6b,#c4002f); color:white; box-shadow:0 4px 20px rgba(255,61,107,0.3); }
+.btn-ghost  { background:transparent; color:var(--text); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--cyan); color:var(--cyan); }
+.btn:disabled { opacity:0.5; cursor:not-allowed; pointer-events:none; }
+
+/* ══════════════════════════════════════════════════
+   LOADER
+══════════════════════════════════════════════════ */
+.loader { display:none; flex-direction:column; align-items:center; gap:1rem; padding:2.5rem; text-align:center; }
+.loader.show { display:flex; }
+.spinner { width:48px; height:48px; border-radius:50%; border:3px solid var(--border); border-top-color:var(--cyan); animation:spin 0.9s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loader-text { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--cyan); animation:blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ══════════════════════════════════════════════════
+   RESULT BOX
+══════════════════════════════════════════════════ */
+.result-box { display:none; border-radius:10px; border:1px solid; padding:1.4rem 1.6rem; margin-top:1.4rem; animation:slideUp 0.4s ease; }
+.result-box.show { display:block; }
+@keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.result-box.safe    { border-color:rgba(0,229,160,0.35); background:rgba(0,229,160,0.07); }
+.result-box.danger  { border-color:rgba(255,61,107,0.35); background:rgba(255,61,107,0.07); }
+.result-box.warning { border-color:rgba(255,181,71,0.35); background:rgba(255,181,71,0.07); }
+.result-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:0.6rem; }
+.result-badge { display:inline-flex; align-items:center; gap:0.45rem; font-family:'Orbitron',monospace; font-size:0.7rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; padding:0.35rem 0.85rem; border-radius:20px; border:1px solid; }
+.badge-safe    { color:var(--green); border-color:rgba(0,229,160,0.4); background:rgba(0,229,160,0.12); }
+.badge-danger  { color:var(--red);   border-color:rgba(255,61,107,0.4); background:rgba(255,61,107,0.12); }
+.badge-warning { color:var(--amber); border-color:rgba(255,181,71,0.4); background:rgba(255,181,71,0.12); }
+.badge-dot { width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.5s ease infinite; }
+.result-score { font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900; letter-spacing:0.04em; }
+.score-safe   { color:var(--green); }
+.score-danger { color:var(--red); }
+.score-warn   { color:var(--amber); }
+.result-meta { display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:0.8rem; }
+.meta-item { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+.meta-item span { color:var(--text); font-weight:500; }
+.result-divider { height:1px; background:var(--border); margin:1rem 0; }
+.result-detail { font-size:0.83rem; line-height:1.8; color:var(--muted); }
+.score-bar { height:6px; border-radius:3px; background:rgba(255,255,255,0.06); margin-top:0.7rem; overflow:hidden; }
+.score-fill { height:100%; border-radius:3px; transition:width 0.8s ease; }
+.fill-safe   { background:linear-gradient(90deg,#00b870,var(--green)); }
+.fill-danger { background:linear-gradient(90deg,#c4002f,var(--red)); }
+.fill-warn   { background:linear-gradient(90deg,#e07c00,var(--amber)); }
+.feat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.8rem; margin-top:1rem; }
+.feat-item { background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:8px; padding:0.8rem 1rem; }
+.feat-label { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:0.3rem; }
+.feat-value { font-family:'Orbitron',monospace; font-size:1rem; font-weight:700; }
+.sources-list { margin-top:0.8rem; display:flex; flex-direction:column; gap:0.6rem; }
+.source-item { background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:8px; padding:0.8rem 1rem; }
+.source-name { font-family:'JetBrains Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--cyan); margin-bottom:0.3rem; }
+.source-snip { font-size:0.75rem; line-height:1.7; color:var(--muted); }
+
+/* ══════════════════════════════════════════════════
+   IMAGE UPLOAD
+══════════════════════════════════════════════════ */
+.upload-zone { border:2px dashed var(--border); border-radius:10px; padding:2.5rem; text-align:center; cursor:pointer; transition:all 0.25s; position:relative; }
+.upload-zone:hover, .upload-zone.dragover { border-color:rgba(0,200,255,0.4); background:var(--cyan-dim); }
+.upload-icon { font-size:2.5rem; margin-bottom:0.8rem; opacity:0.6; }
+.upload-text { font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+.upload-text b { color:var(--cyan); }
+.upload-sub { font-size:0.7rem; color:var(--muted); margin-top:0.4rem; }
+#file-input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.img-preview { display:none; margin-top:1.2rem; border-radius:8px; overflow:hidden; border:1px solid var(--border); position:relative; }
+.img-preview.show { display:block; }
+.img-preview img { width:100%; max-height:280px; object-fit:contain; display:block; background:rgba(0,0,0,0.5); }
+.img-info { padding:0.6rem 0.8rem; font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); background:rgba(0,0,0,0.4); display:flex; justify-content:space-between; }
+.img-scan-overlay { position:absolute; inset:0; display:none; background:linear-gradient(to bottom,transparent 40%,rgba(0,200,255,0.1) 50%,transparent 60%); animation:scanLine 2s ease-in-out infinite; }
+.img-scan-overlay.scanning { display:block; }
+@keyframes scanLine { 0%{transform:translateY(-100%)} 100%{transform:translateY(100%)} }
+
+/* ══════════════════════════════════════════════════
+   SCAM REPORT
+══════════════════════════════════════════════════ */
+.scam-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; margin-top:2rem; }
+.scam-feed { display:flex; flex-direction:column; gap:0.8rem; }
+.scam-item { padding:1rem 1.2rem; border-radius:8px; background:rgba(0,0,0,0.3); border:1px solid var(--border); transition:all 0.25s; cursor:default; position:relative; overflow:hidden; }
+.scam-item:hover { border-color:rgba(255,61,107,0.3); }
+.scam-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--red); transform:scaleY(0); transform-origin:bottom; transition:transform 0.3s; }
+.scam-item:hover::before { transform:scaleY(1); }
+.scam-row1 { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.3rem; }
+.scam-title { font-size:0.84rem; color:var(--white); font-weight:500; }
+.scam-sev { font-family:'JetBrains Mono',monospace; font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; padding:0.18rem 0.5rem; border-radius:3px; }
+.sev-h { background:rgba(255,61,107,0.15); color:var(--red); border:1px solid rgba(255,61,107,0.25); }
+.sev-m { background:rgba(255,181,71,0.15); color:var(--amber); border:1px solid rgba(255,181,71,0.25); }
+.sev-l { background:var(--cyan-dim); color:var(--cyan); border:1px solid var(--border); }
+.scam-desc { font-size:0.74rem; line-height:1.6; color:var(--muted); }
+.scam-form { display:flex; flex-direction:column; gap:1rem; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+
+/* ══════════════════════════════════════════════════
+   DIVIDER & FOOTER
+══════════════════════════════════════════════════ */
+.divider { height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:0 2.5rem; }
+footer { position:relative; z-index:1; border-top:1px solid var(--border); background:rgba(4,7,15,0.95); padding:2.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1.5rem; }
+.footer-logo { font-family:'Orbitron',monospace; font-size:1.1rem; font-weight:700; color:var(--white); letter-spacing:0.06em; }
+.footer-copy { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+.footer-links { display:flex; gap:1.8rem; }
+.footer-links a { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); text-decoration:none; transition:color 0.2s; }
+.footer-links a:hover { color:var(--cyan); }
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+#toast-container { position:fixed; bottom:2rem; right:2rem; z-index:9999; display:flex; flex-direction:column; gap:0.6rem; }
+.toast { display:flex; align-items:center; gap:0.8rem; padding:0.8rem 1.2rem; border-radius:8px; background:rgba(10,18,35,0.95); border:1px solid var(--border); backdrop-filter:blur(20px); font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:0.08em; color:var(--text); animation:toastIn 0.3s ease; }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+/* ══════════════════════════════════════════════════
+   WELCOME BANNER
+══════════════════════════════════════════════════ */
+.welcome-banner {
+  position: relative; z-index: 1;
+  background: linear-gradient(135deg, rgba(0,200,255,0.06), rgba(0,100,255,0.04));
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 2.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 0.8rem;
+}
+.welcome-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.08em; color: var(--text);
+}
+.welcome-text b { color: var(--cyan); }
+.session-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--green); background: rgba(0,229,160,0.08);
+  border: 1px solid rgba(0,229,160,0.2); padding: 0.25rem 0.7rem; border-radius: 4px;
+}
+
+/* ══════════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════════ */
+@media(max-width:900px){
+  nav { padding:0 1.2rem; }
+  .nav-links { display:none; }
+  .hero { padding:100px 1.2rem 50px; }
+  .mission { grid-template-columns:1fr; }
+  .mission-card { border-right:none; border-bottom:1px solid var(--border); }
+  .section { padding:4rem 1.2rem; }
+  .scam-grid,.form-row { grid-template-columns:1fr; }
+  .feat-grid { grid-template-columns:1fr 1fr; }
+  footer { flex-direction:column; text-align:center; }
+  .auth-box { margin:1rem; }
+  .auth-row { grid-template-columns:1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="bg-layer"></div>
+<div class="grid-overlay"></div>
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════ AUTH OVERLAY ══════════════════════════════ -->
+<div id="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="auth-logo">
+        <div class="auth-logo-hex">FS</div>
+        FactShield<span style="color:var(--cyan)">AI</span>
+      </div>
+      <div class="auth-sub">AI Trust &amp; Security Platform — Secure Access</div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">🔐 Login</button>
+      <button class="auth-tab" onclick="switchTab('register')">📝 Register</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div class="auth-body">
+      <div class="auth-panel active" id="panel-login">
+        <div class="auth-error" id="login-error"></div>
+
+        <div class="auth-field">
+          <label>Email Address</label>
+          <div class="input-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="text" id="login-email" placeholder="you@example.com" autocomplete="email">
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+          </div>
+        </div>
+
+        <button class="auth-btn" onclick="handleLogin()">🔐 Sign In to FactShield</button>
+
+        <div class="auth-divider"><span>or</span></div>
+        <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted)">
+          Don't have an account? <span style="color:var(--cyan);cursor:pointer" onclick="switchTab('register')">Register here →</span>
+        </div>
+      </div>
+
+      <!-- REGISTER PANEL -->
+      <div class="auth-panel" id="panel-register">
+        <div class="auth-error"  id="reg-error"></div>
+        <div class="auth-success" id="reg-success"></div>
+
+        <div class="auth-row">
+          <div class="auth-field">
+            <label>First Name</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input type="text" id="reg-firstname" placeholder="John">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Last Name</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input type="text" id="reg-lastname" placeholder="Doe">
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label>Email Address</label>
+          <div class="input-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="text" id="reg-email" placeholder="you@example.com">
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label>Phone Number</label>
+          <div class="input-wrap">
+            <span class="input-icon">📱</span>
+            <input type="text" id="reg-phone" placeholder="+1 234 567 8900">
+          </div>
+        </div>
+
+        <div class="auth-row">
+          <div class="auth-field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="reg-password" placeholder="Min 8 characters">
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Confirm Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="reg-confirm" placeholder="Repeat password">
+            </div>
+          </div>
+        </div>
+
+        <button class="auth-btn" style="background:linear-gradient(135deg,#00aaff,#00c8ff)" onclick="handleRegister()">📝 Create Account</button>
+
+        <div class="auth-divider"><span>or</span></div>
+        <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted)">
+          Already registered? <span style="color:var(--cyan);cursor:pointer" onclick="switchTab('login')">Login here →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ NAVBAR ════════════════════════════ -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="logo-hex">FS</div>
+    FactShield<span style="color:var(--cyan)">AI</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#deepfake"  id="nav-deepfake">🎭 Deepfake</a></li>
+    <li><a href="#fakenews" id="nav-fakenews">📰 Fake News</a></li>
+    <li><a href="#phishing" id="nav-phishing">📧 Phishing</a></li>
+    <li><a href="#scam"     id="nav-scam">🚨 Report Scam</a></li>
+  </ul>
+  <div class="nav-user">
+    <div class="user-pill">
+      <div class="user-avatar" id="user-avatar-initials">?</div>
+      <span id="nav-username">Guest</span>
+    </div>
+    <button class="logout-btn" onclick="handleLogout()">↩ Logout</button>
+  </div>
+</nav>
+
+<!-- Welcome Banner -->
+<div class="welcome-banner" style="margin-top:64px">
+  <div class="welcome-text">Welcome back, <b id="welcome-name">—</b> · Session active</div>
+  <span class="session-badge">● Authenticated</span>
+</div>
+
+<!-- ═══════════════════════════ HERO ═════════════════════════════ -->
+<section class="hero">
+  <div class="hero-eyebrow">AI Trust &amp; Security Platform v2.0</div>
+  <h1>FACTSHIELD <span>AI</span></h1>
+  <p>Advanced deep learning systems to detect phishing emails, deepfake imagery, and misinformation — protecting you and your community in the digital age.</p>
+  <div class="hero-chips">
+    <span class="chip chip-cyan">🔍 Deepfake Detection</span>
+    <span class="chip chip-red">📧 Phishing Shield</span>
+    <span class="chip chip-green">📰 Fact Verification</span>
+  </div>
+  <a href="#deepfake" class="btn btn-cyan">Launch Platform ↓</a>
+</section>
+
+<!-- ═══════════════════════════ MISSION STRIP ════════════════════ -->
+<div class="mission">
+  <div class="mission-card">
+    <div class="mission-icon">🛡️</div>
+    <div class="mission-title">Privacy Protection</div>
+    <p class="mission-text">FactShield uses advanced deep learning to protect individuals' privacy by detecting unauthorized use of facial images across the internet — before harm occurs.</p>
+  </div>
+  <div class="mission-card">
+    <div class="mission-icon">🔍</div>
+    <div class="mission-title">Missing Persons AI</div>
+    <p class="mission-text">AI-driven facial recognition integrated with surveillance cameras and public locations to locate missing persons faster with community participation.</p>
+  </div>
+  <div class="mission-card">
+    <div class="mission-icon">⚠️</div>
+    <div class="mission-title">Scam Intelligence</div>
+    <p class="mission-text">Community-powered scam reporting platform where users report fraud, seek justice, and raise awareness — empowering everyone to stay vigilant.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ DEEPFAKE ═════════════════════════ -->
+<section class="section" id="deepfake">
+  <div class="section-header">
+    <div class="section-label">// Module 01</div>
+    <div class="section-title">DEEPFAKE IMAGE DETECTION</div>
+    <p class="section-desc">Upload any image and our ML-powered system analyzes frequency artifacts, noise patterns, and pixel-level anomalies to determine authenticity.</p>
+  </div>
+  <div class="glass">
+    <div class="card-header">
+      <div class="card-icon icon-cyan">🎭</div>
+      <div>
+        <div class="card-title">Neural Image Analyzer</div>
+        <div class="card-sub">GradientBoosting · Frequency Analysis · Artifact Detection</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="upload-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text"><b>Click to upload</b> or drag &amp; drop an image</div>
+        <div class="upload-sub">PNG, JPG, JPEG, WEBP — max 20MB</div>
+      </div>
+      <div class="img-preview" id="img-preview">
+        <img id="preview-img" src="" alt="Preview">
+        <div class="img-scan-overlay" id="scan-overlay"></div>
+        <div class="img-info">
+          <span id="img-filename">—</span>
+          <span id="img-filesize">—</span>
+        </div>
+      </div>
+      <div style="margin-top:1.4rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <button class="btn btn-cyan" id="analyze-btn" disabled onclick="analyzeDeepfake()">🔍 Analyze Image</button>
+        <button class="btn btn-ghost" onclick="clearDeepfake()">Clear</button>
+      </div>
+      <div class="loader" id="deepfake-loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Neural network processing image…</div>
+      </div>
+      <div class="result-box" id="deepfake-result"></div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════ FAKE NEWS ════════════════════════ -->
+<section class="section" id="fakenews">
+  <div class="section-header">
+    <div class="section-label">// Module 02</div>
+    <div class="section-title">FAKE NEWS VERIFICATION</div>
+    <p class="section-desc">Enter a news statement or claim. Our system cross-references Wikipedia and applies NLP credibility analysis to score the statement's reliability.</p>
+  </div>
+  <div class="glass">
+    <div class="card-header">
+      <div class="card-icon icon-green">📰</div>
+      <div>
+        <div class="card-title">Fact-Check Engine</div>
+        <div class="card-sub">NLP · Wikipedia Cross-Reference · Credibility Scoring</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <label for="news-input">News Statement or Claim</label>
+      <textarea id="news-input" rows="4" placeholder="e.g. The Great Wall of China is visible from space with the naked eye."></textarea>
+      <div style="margin-top:1.2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="verifyNews()">📡 Verify Statement</button>
+        <button class="btn btn-ghost" onclick="clearNews()">Clear</button>
+      </div>
+      <div class="loader" id="news-loader">
+        <div class="spinner" style="border-top-color:var(--green)"></div>
+        <div class="loader-text" style="color:var(--green)">Querying sources…</div>
+      </div>
+      <div class="result-box" id="news-result"></div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════ PHISHING ═════════════════════════ -->
+<section class="section" id="phishing">
+  <div class="section-header">
+    <div class="section-label">// Module 03</div>
+    <div class="section-title">EMAIL PHISHING DETECTION</div>
+    <p class="section-desc">Paste a suspicious email message. Our ML model with TF-IDF vectorization computes a risk score and classifies the email instantly.</p>
+  </div>
+  <div class="glass">
+    <div class="card-header">
+      <div class="card-icon icon-red">📧</div>
+      <div>
+        <div class="card-title">Phishing Shield</div>
+        <div class="card-sub">Logistic Regression · TF-IDF · Risk Scoring</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <label for="email-input">Paste Email Content</label>
+      <textarea id="email-input" rows="7" placeholder="Paste the full email here, including subject and body…&#10;&#10;Example: URGENT! Your account has been suspended. Click here to verify immediately."></textarea>
+      <div style="margin-top:1.2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <button class="btn btn-red" onclick="checkPhishing()">🔬 Analyze Email</button>
+        <button class="btn btn-ghost" onclick="clearPhishing()">Clear</button>
+      </div>
+      <div class="loader" id="phishing-loader">
+        <div class="spinner" style="border-top-color:var(--red)"></div>
+        <div class="loader-text" style="color:var(--red)">ML model processing…</div>
+      </div>
+      <div class="result-box" id="phishing-result"></div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════ SCAM REPORT ══════════════════════ -->
+<section class="section" id="scam">
+  <div class="section-header">
+    <div class="section-label">// Module 04</div>
+    <div class="section-title">SCAM REPORTING HUB</div>
+    <p class="section-desc">Report online fraud, share evidence, and help protect your community. Verified reports are forwarded to cyber authorities.</p>
+  </div>
+  <div class="scam-grid">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;">— Live Scam Feed —</div>
+      <div class="scam-feed">
+        <div class="scam-item">
+          <div class="scam-row1"><div class="scam-title">Fake Investment — CryptoPeak</div><span class="scam-sev sev-h">HIGH</span></div>
+          <div class="scam-desc">Promises 400% ROI in 30 days. Requests wallet access via unofficial link. 847 victims reported.</div>
+        </div>
+        <div class="scam-item">
+          <div class="scam-row1"><div class="scam-title">Phishing SMS — Bank Verification</div><span class="scam-sev sev-m">MED</span></div>
+          <div class="scam-desc">Spoofed bank number requesting OTP confirmation via third-party portal.</div>
+        </div>
+        <div class="scam-item">
+          <div class="scam-row1"><div class="scam-title">Job Offer Scam — Remote Entry</div><span class="scam-sev sev-l">LOW</span></div>
+          <div class="scam-desc">Requests ₹500 registration fee upfront. No verifiable company registration found.</div>
+        </div>
+        <div class="scam-item">
+          <div class="scam-row1"><div class="scam-title">Lottery Fraud — "You've Won $5000"</div><span class="scam-sev sev-h">HIGH</span></div>
+          <div class="scam-desc">Mass email campaign claiming lottery win. Requests bank details to transfer prize.</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass">
+      <div class="card-header">
+        <div class="card-icon icon-red">🚨</div>
+        <div>
+          <div class="card-title">Submit a Scam Report</div>
+          <div class="card-sub">Submitted under your verified identity</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="scam-form">
+          <div class="form-row">
+            <div>
+              <label for="scam-type">Scam Type</label>
+              <input type="text" id="scam-type" placeholder="e.g. Phishing, Investment…">
+            </div>
+            <div>
+              <label for="scam-platform">Platform</label>
+              <input type="text" id="scam-platform" placeholder="e.g. WhatsApp, Email…">
+            </div>
+          </div>
+          <div>
+            <label for="scam-desc-input">Description</label>
+            <textarea id="scam-desc-input" rows="4" placeholder="Describe the scam in detail. Include URLs, phone numbers, or identifying information…"></textarea>
+          </div>
+          <button class="btn btn-red" onclick="submitScamReport()" style="align-self:flex-start">🚨 Submit Report</button>
+          <div class="result-box" id="scam-result"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer>
+  <div class="footer-logo">FactShield<span style="color:var(--cyan)">AI</span></div>
+  <div class="footer-copy">© 2025 FactShield Technologies. All rights reserved.</div>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms</a>
+    <a href="#">API Docs</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════════════
+   USER STORE (in-memory — replace with real backend)
+════════════════════════════════════════════════════ */
+const API = "http://localhost:5000";
+const users = JSON.parse(localStorage.getItem("fs_users") || "[]");
+let currentUser = JSON.parse(sessionStorage.getItem("fs_session") || "null");
+
+function saveUsers() { localStorage.setItem("fs_users", JSON.stringify(users)); }
+
+/* ════════════════════════════════════════════════════
+   AUTH — TAB SWITCH
+════════════════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".auth-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".auth-error,.auth-success").forEach(e => e.classList.remove("show"));
+
+  document.getElementById(`panel-${tab}`).classList.add("active");
+  document.querySelectorAll(".auth-tab")[tab === "login" ? 0 : 1].classList.add("active");
+}
+
+/* ════════════════════════════════════════════════════
+   REGISTER
+════════════════════════════════════════════════════ */
+function handleRegister() {
+  const fn  = document.getElementById("reg-firstname").value.trim();
+  const ln  = document.getElementById("reg-lastname").value.trim();
+  const em  = document.getElementById("reg-email").value.trim().toLowerCase();
+  const ph  = document.getElementById("reg-phone").value.trim();
+  const pw  = document.getElementById("reg-password").value;
+  const cf  = document.getElementById("reg-confirm").value;
+  const err = document.getElementById("reg-error");
+  const ok  = document.getElementById("reg-success");
+
+  err.classList.remove("show"); ok.classList.remove("show");
+
+  if (!fn || !ln)         { err.textContent = "⚠ First and last name are required."; err.classList.add("show"); return; }
+  if (!em || !em.includes("@")) { err.textContent = "⚠ Please enter a valid email address."; err.classList.add("show"); return; }
+  if (pw.length < 8)      { err.textContent = "⚠ Password must be at least 8 characters."; err.classList.add("show"); return; }
+  if (pw !== cf)          { err.textContent = "⚠ Passwords do not match."; err.classList.add("show"); return; }
+  if (users.find(u => u.email === em)) { err.textContent = "⚠ An account with this email already exists."; err.classList.add("show"); return; }
+
+  const user = { id: Date.now(), firstName: fn, lastName: ln, email: em, phone: ph, password: pw, createdAt: new Date().toISOString() };
+  users.push(user);
+  saveUsers();
+
+  ok.textContent = `✅ Account created for ${fn} ${ln}! You can now log in.`;
+  ok.classList.add("show");
+
+  // Auto-switch to login after 1.5s
+  setTimeout(() => {
+    switchTab("login");
+    document.getElementById("login-email").value = em;
+  }, 1500);
+}
+
+/* ════════════════════════════════════════════════════
+   LOGIN
+════════════════════════════════════════════════════ */
+function handleLogin() {
+  const em  = document.getElementById("login-email").value.trim().toLowerCase();
+  const pw  = document.getElementById("login-password").value;
+  const err = document.getElementById("login-error");
+
+  err.classList.remove("show");
+
+  if (!em || !pw) { err.textContent = "⚠ Please enter email and password."; err.classList.add("show"); return; }
+
+  const user = users.find(u => u.email === em && u.password === pw);
+  if (!user) { err.textContent = "⚠ Incorrect email or password."; err.classList.add("show"); return; }
+
+  sessionStorage.setItem("fs_session", JSON.stringify(user));
+  currentUser = user;
+  enterDashboard(user);
+}
+
+/* ════════════════════════════════════════════════════
+   ENTER DASHBOARD
+════════════════════════════════════════════════════ */
+function enterDashboard(user) {
+  document.getElementById("auth-overlay").classList.add("hidden");
+
+  const initials = (user.firstName[0] + user.lastName[0]).toUpperCase();
+  const fullName = `${user.firstName} ${user.lastName}`;
+
+  document.getElementById("user-avatar-initials").textContent = initials;
+  document.getElementById("nav-username").textContent = fullName;
+  document.getElementById("welcome-name").textContent = user.firstName;
+  showToast(`🔐 Welcome back, ${user.firstName}!`);
+}
+
+/* ════════════════════════════════════════════════════
+   LOGOUT
+════════════════════════════════════════════════════ */
+function handleLogout() {
+  sessionStorage.removeItem("fs_session");
+  currentUser = null;
+  document.getElementById("auth-overlay").classList.remove("hidden");
+  document.getElementById("login-email").value    = "";
+  document.getElementById("login-password").value = "";
+  document.getElementById("login-error").classList.remove("show");
+  switchTab("login");
+  showToast("↩ Logged out successfully.");
+}
+
+/* ════════════════════════════════════════════════════
+   CHECK SESSION ON LOAD
+════════════════════════════════════════════════════ */
+window.addEventListener("DOMContentLoaded", () => {
+  if (currentUser) enterDashboard(currentUser);
+});
+
+/* ════════════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════════════ */
+function showLoader(id)  { document.getElementById(id).classList.add("show"); }
+function hideLoader(id)  { document.getElementById(id).classList.remove("show"); }
+function showResult(id, html, type) {
+  const el = document.getElementById(id);
+  el.className = `result-box show ${type}`;
+  el.innerHTML = html;
+}
+function showToast(msg) {
+  const tc = document.getElementById("toast-container");
+  const t  = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function fmt(n) { return Number(n).toFixed(1); }
+function scoreBar(pct, cls) {
+  return `<div class="score-bar"><div class="score-fill ${cls}" style="width:${pct}%"></div></div>`;
+}
+
+/* ════════════════════════════════════════════════════
+   DEEPFAKE
+════════════════════════════════════════════════════ */
+const dropZone  = document.getElementById("drop-zone");
+const fileInput = document.getElementById("file-input");
+let selectedFile = null;
+
+fileInput.addEventListener("change", e => setFile(e.target.files[0]));
+dropZone.addEventListener("dragover",  e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", e => { e.preventDefault(); dropZone.classList.remove("dragover"); setFile(e.dataTransfer.files[0]); });
+
+function setFile(file) {
+  if (!file) return;
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById("preview-img").src = ev.target.result;
+    document.getElementById("img-filename").textContent = file.name;
+    document.getElementById("img-filesize").textContent = (file.size / 1024).toFixed(1) + " KB";
+    document.getElementById("img-preview").classList.add("show");
+    document.getElementById("analyze-btn").disabled = false;
+    document.getElementById("deepfake-result").classList.remove("show");
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearDeepfake() {
+  selectedFile = null; fileInput.value = "";
+  document.getElementById("img-preview").classList.remove("show");
+  document.getElementById("analyze-btn").disabled = true;
+  document.getElementById("deepfake-result").classList.remove("show");
+}
+
+async function analyzeDeepfake() {
+  if (!selectedFile) return;
+  document.getElementById("scan-overlay").classList.add("scanning");
+  showLoader("deepfake-loader");
+  document.getElementById("deepfake-result").classList.remove("show");
+  const fd = new FormData(); fd.append("image", selectedFile);
+  try {
+    const res  = await fetch(`${API}/detect_deepfake`, { method:"POST", body:fd });
+    const data = await res.json();
+    document.getElementById("scan-overlay").classList.remove("scanning");
+    hideLoader("deepfake-loader");
+    if (data.error) { showToast("Error: " + data.error); return; }
+    const isDF = data.is_deepfake;
+    const type = isDF ? "danger" : "safe";
+    const bc   = isDF ? "badge-danger" : "badge-safe";
+    const sc   = isDF ? "score-danger" : "score-safe";
+    const fc   = isDF ? "fill-danger"  : "fill-safe";
+    const feat = data.features || {};
+    const html = `
+      <div class="result-header">
+        <span class="result-badge ${bc}"><span class="badge-dot"></span>${isDF?"⚠️":"✅"} ${data.prediction}</span>
+        <span class="result-score ${sc}">${fmt(data.deepfake_score)}%</span>
+      </div>${scoreBar(data.deepfake_score, fc)}
+      <div class="result-meta" style="margin-top:0.8rem">
+        <div class="meta-item">Confidence <span>${fmt(data.confidence)}%</span></div>
+        <div class="meta-item">Engine <span>${data.engine||"ML Model"}</span></div>
+        <div class="meta-item">Verdict <span>${isDF?"⚠️ DEEPFAKE":"✅ AUTHENTIC"}</span></div>
+      </div>
+      <div class="result-divider"></div>
+      <div class="feat-grid">
+        <div class="feat-item"><div class="feat-label">Noise Level</div><div class="feat-value" style="color:${feat.noise_level>50?"var(--red)":"var(--green)"}">${fmt(feat.noise_level)}%</div></div>
+        <div class="feat-item"><div class="feat-label">Edge Anomaly</div><div class="feat-value" style="color:${feat.edge_anomaly>50?"var(--red)":"var(--cyan)"}">${fmt(feat.edge_anomaly)}%</div></div>
+        <div class="feat-item"><div class="feat-label">Freq Artifact</div><div class="feat-value" style="color:${feat.freq_artifact>60?"var(--red)":"var(--amber)"}">${fmt(feat.freq_artifact)}%</div></div>
+        <div class="feat-item"><div class="feat-label">Color Variance</div><div class="feat-value" style="color:var(--cyan)">${fmt(feat.color_variance)}%</div></div>
+      </div>
+      <div class="result-detail" style="margin-top:1rem">${isDF
+        ? "⚠️ This image exhibits characteristics consistent with AI-generated or manipulated content. High noise residuals and frequency artifacts detected."
+        : "✅ Image analysis indicates authentic characteristics. Noise patterns, edge coherence, and frequency distribution are consistent with natural photography."
+      }</div>`;
+    showResult("deepfake-result", html, type);
+  } catch(err) {
+    document.getElementById("scan-overlay").classList.remove("scanning");
+    hideLoader("deepfake-loader");
+    showResult("deepfake-result", `<div class="result-detail" style="color:var(--red)">⚠️ Backend unreachable. Run: <code style="font-family:'JetBrains Mono',monospace">python app.py</code></div>`, "warning");
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   FAKE NEWS
+════════════════════════════════════════════════════ */
+async function verifyNews() {
+  const stmt = document.getElementById("news-input").value.trim();
+  if (!stmt) { showToast("Please enter a statement."); return; }
+  showLoader("news-loader");
+  document.getElementById("news-result").classList.remove("show");
+  try {
+    const res  = await fetch(`${API}/verify_news`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({statement:stmt}) });
+    const data = await res.json();
+    hideLoader("news-loader");
+    if (data.error) { showToast("Error: " + data.error); return; }
+    const type = data.status;
+    const bc   = type==="safe"?"badge-safe":type==="danger"?"badge-danger":"badge-warning";
+    const sc   = type==="safe"?"score-safe":type==="danger"?"score-danger":"score-warn";
+    const fc   = type==="safe"?"fill-safe" :type==="danger"?"fill-danger" :"fill-warn";
+    const icon = type==="safe"?"✅":type==="danger"?"🚫":"⚠️";
+    let srcHtml = "";
+    if (data.sources_checked?.length) {
+      srcHtml = `<div class="result-divider"></div><div style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem">Sources Checked</div><div class="sources-list">`;
+      data.sources_checked.forEach(s => { srcHtml += `<div class="source-item"><div class="source-name">${s.source} — overlap ${fmt(s.overlap)}%</div><div class="source-snip">${s.snippet}</div></div>`; });
+      srcHtml += `</div>`;
+    }
+    showResult("news-result", `
+      <div class="result-header">
+        <span class="result-badge ${bc}"><span class="badge-dot"></span>${icon} ${data.verdict}</span>
+        <span class="result-score ${sc}">${fmt(data.credibility_score)}%</span>
+      </div>${scoreBar(data.credibility_score, fc)}
+      <div class="result-meta" style="margin-top:0.8rem">
+        <div class="meta-item">Credibility <span>${fmt(data.credibility_score)}%</span></div>
+        <div class="meta-item">Engine <span>NLP + Wiki</span></div>
+      </div>${srcHtml}`, type);
+  } catch(err) {
+    hideLoader("news-loader");
+    showResult("news-result", `<div class="result-detail" style="color:var(--red)">⚠️ Backend unreachable. Run: <code style="font-family:'JetBrains Mono',monospace">python app.py</code></div>`, "warning");
+  }
+}
+function clearNews() { document.getElementById("news-input").value=""; document.getElementById("news-result").classList.remove("show"); }
+
+/* ════════════════════════════════════════════════════
+   PHISHING
+════════════════════════════════════════════════════ */
+async function checkPhishing() {
+  const email = document.getElementById("email-input").value.trim();
+  if (!email) { showToast("Please paste an email to analyze."); return; }
+  showLoader("phishing-loader");
+  document.getElementById("phishing-result").classList.remove("show");
+  try {
+    const res  = await fetch(`${API}/predict`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email}) });
+    const data = await res.json();
+    hideLoader("phishing-loader");
+    if (data.error) { showToast("Error: " + data.error); return; }
+    const isP  = data.is_phishing;
+    const type = isP ? "danger" : "safe";
+    const bc   = isP ? "badge-danger" : "badge-safe";
+    const sc   = isP ? "score-danger" : "score-safe";
+    const fc   = isP ? "fill-danger"  : "fill-safe";
+    showResult("phishing-result", `
+      <div class="result-header">
+        <span class="result-badge ${bc}"><span class="badge-dot"></span>${isP?"⚠️":"✅"} ${data.prediction}</span>
+        <span class="result-score ${sc}">${fmt(data.risk_score)}%</span>
+      </div>${scoreBar(data.risk_score, fc)}
+      <div class="result-meta" style="margin-top:0.8rem">
+        <div class="meta-item">Risk Score <span>${fmt(data.risk_score)}%</span></div>
+        <div class="meta-item">Confidence <span>${fmt(data.confidence)}%</span></div>
+        <div class="meta-item">Model <span>LR TF-IDF</span></div>
+        <div class="meta-item">Verdict <span>${isP?"🚨 PHISHING":"✅ LEGITIMATE"}</span></div>
+      </div>
+      <div class="result-divider"></div>
+      <div class="result-detail">${isP
+        ? "🚨 High-risk indicators detected. This email exhibits phishing patterns including urgency triggers, suspicious links, and credential-harvesting language. Do NOT click any links."
+        : "✅ This email appears legitimate. Low phishing indicators detected. Always exercise caution with unexpected emails."
+      }</div>`, type);
+  } catch(err) {
+    hideLoader("phishing-loader");
+    showResult("phishing-result", `<div class="result-detail" style="color:var(--red)">⚠️ Backend unreachable. Run: <code style="font-family:'JetBrains Mono',monospace">python app.py</code></div>`, "warning");
+  }
+}
+function clearPhishing() { document.getElementById("email-input").value=""; document.getElementById("phishing-result").classList.remove("show"); }
+
+/* ════════════════════════════════════════════════════
+   SCAM REPORT
+════════════════════════════════════════════════════ */
+function submitScamReport() {
+  const type = document.getElementById("scam-type").value.trim();
+  const desc = document.getElementById("scam-desc-input").value.trim();
+  if (!type || !desc) { showToast("Please fill in Scam Type and Description."); return; }
+  const refId = "SCM-" + Math.floor(Math.random() * 90000 + 10000);
+  const reporter = currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : "Anonymous";
+  showResult("scam-result", `
+    <div class="result-header">
+      <span class="result-badge badge-safe"><span class="badge-dot"></span>✅ Report Submitted</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted)">${refId}</span>
+    </div>
+    <div class="result-meta" style="margin-top:0.8rem">
+      <div class="meta-item">Reported By <span>${reporter}</span></div>
+      <div class="meta-item">Type <span>${type}</span></div>
+      <div class="meta-item">Status <span>Under Review</span></div>
+    </div>
+    <div class="result-divider"></div>
+    <div class="result-detail">Report <b>${refId}</b> has been submitted under your verified identity. Our team will review within 24 hours and may contact you for further details.</div>`, "safe");
+  showToast(`🚨 Scam report ${refId} submitted!`);
+}
+
+/* ════════════════════════════════════════════════════
+   NAV ACTIVE STATE
+════════════════════════════════════════════════════ */
+const navSections = ["deepfake","fakenews","phishing","scam"];
+const navObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navSections.forEach(id => document.getElementById(`nav-${id}`)?.classList.remove("active"));
+      const m = navSections.find(id => e.target.id === id);
+      if (m) document.getElementById(`nav-${m}`)?.classList.add("active");
+    }
+  });
+}, { threshold: 0.4 });
+navSections.forEach(id => { const el = document.getElementById(id); if(el) navObserver.observe(el); });
+
+/* keyboard shortcuts */
+document.getElementById("news-input").addEventListener("keydown",  e => { if(e.ctrlKey&&e.key==="Enter") verifyNews(); });
+document.getElementById("email-input").addEventListener("keydown", e => { if(e.ctrlKey&&e.key==="Enter") checkPhishing(); });
+
+/* Enter key on login fields */
+document.getElementById("login-password").addEventListener("keydown", e => { if(e.key==="Enter") handleLogin(); });
+document.getElementById("reg-confirm").addEventListener("keydown",    e => { if(e.key==="Enter") handleRegister(); });
+</script>
+</body>
+</html>

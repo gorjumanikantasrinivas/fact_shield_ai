@@ -1,0 +1,17 @@
+# FactShield AI — Python dependencies
+# Install with: pip install -r requirements.txt
+
+flask>=2.3.0
+flask-cors>=4.0.0
+scikit-learn>=1.3.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# TensorFlow is OPTIONAL — the app works fully without it.
+# If you want GPU/CNN deepfake detection, install ONE of:
+#   pip install tensorflow          (GPU/CPU, Linux & macOS)
+#   pip install tensorflow-cpu      (CPU only, all platforms)
+#   pip install tensorflow-intel    (Intel-optimised CPU)
+#   pip install tf-nightly          (latest nightly build)
+# Leave commented out if you just want sklearn-based detection:
+# tensorflow-cpu
